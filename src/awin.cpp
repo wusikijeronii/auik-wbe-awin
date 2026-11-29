@@ -1,3 +1,4 @@
+#include <acul/cstddef.hpp>
 #include <auik/auik.hpp>
 #include <auik/detail/context.hpp>
 #include <auik/wbe/awin/awin.hpp>
@@ -88,7 +89,7 @@ namespace auik
         out.height = static_cast<u32>(height);
         out.format = {umbf::ImageFormat::Type::uint, 1};
         out.channels = {"r", "g", "b", "a"};
-        out.pixels = acul::alloc_n<std::byte>(pixel_count * 4u);
+        out.pixels = acul::alloc_n<acul::byte>(pixel_count * 4u);
         auto *dst = static_cast<u8 *>(out.pixels);
         for (size_t i = 0; i < pixel_count; ++i)
         {
@@ -164,7 +165,7 @@ namespace auik
     static void destroy_window_backend(detail::WindowContext *window_ctx)
     {
         auto *backend = static_cast<detail::AwinBackend *>(window_ctx);
-        for (int i = 0; i < detail::CursorID::max; i++) backend->cursors[i].reset();
+        for (int i = 0; i < detail::CursorID::max; i++) backend->cursors[i].destroy();
         backend->event_dispatcher.unbind_listeners(backend);
         acul::release(backend);
     }

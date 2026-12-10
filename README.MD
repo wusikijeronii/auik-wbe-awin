@@ -1,6 +1,6 @@
 # Auik Awin Window Backend
 
-`auik-wbe-awin` is the Awin window backend for [Auik](https://repos.wusikijeronii.me/app3d/auik).
+`auik-wbe-awin` is the Awin window backend for [Auik](https://github.com/wusikijeronii/auik).
 It connects Auik host-window services to an Awin window.
 
 ## Building
@@ -27,9 +27,9 @@ Pass it to Auik through `auik::CreateInfo::set_window_backend()`.
 
 ## Dependencies
 
-- [auik](https://repos.wusikijeronii.me/app3d/auik)
-- [awin](https://repos.wusikijeronii.me/app3d/awin)
-- [acul](https://repos.wusikijeronii.me/app3d/acul)
+- [auik](https://repos.wusikijeronii.me/auik)
+- [awin](https://repos.wusikijeronii.me/awin)
+- [acul](https://repos.wusikijeronii.me/acul)
 
 ## License
 This project is licensed under the [MIT License](LICENSE).

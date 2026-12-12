@@ -11,14 +11,14 @@ namespace auik
 {
     namespace detail
     {
-        struct AwinBackend final : WindowContext
+        struct awin_backend final : window_context
         {
-            awin::Window &window;
+            awin::window &window;
             acul::events::dispatcher &event_dispatcher;
-            awin::Cursor cursors[detail::CursorID::max];
+            awin::cursor cursors[detail::cursor::max];
             acul::ipoint32 initial_display_size{};
 
-            AwinBackend(awin::Window &window, acul::events::dispatcher &event_dispatcher,
+            awin_backend(awin::window &window, acul::events::dispatcher &event_dispatcher,
                         acul::ipoint32 initial_display_size = {})
                 : window(window), event_dispatcher(event_dispatcher), initial_display_size(initial_display_size)
             {
@@ -26,7 +26,7 @@ namespace auik
         };
     } // namespace detail
 
-    AUIK_WBE_AWIN_EXPORT detail::WindowContext *create_awin_backend(awin::Window &window,
+    AUIK_WBE_AWIN_EXPORT detail::window_context *create_awin_backend(awin::window &window,
                                                                     acul::events::dispatcher &event_dispatcher,
                                                                     acul::ipoint32 initial_display_size = {});
 

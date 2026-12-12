@@ -1,4 +1,3 @@
-#include <acul/cstddef.hpp>
 #include <auik/auik.hpp>
 #include <auik/detail/context.hpp>
 #include <auik/wbe/awin/awin.hpp>
@@ -6,19 +5,19 @@
 
 namespace auik
 {
-    static MouseKey resolve_mouse_key(awin::io::MouseKey key)
+    static mouse_key resolve_mouse_key(awin::io::mouse_key key)
     {
         switch (key)
         {
-            case awin::io::MouseKey::left:
-                return MouseKey::left;
-            case awin::io::MouseKey::right:
-                return MouseKey::right;
-            case awin::io::MouseKey::middle:
-                return MouseKey::middle;
-            case awin::io::MouseKey::unknown:
+            case awin::io::mouse_key::left:
+                return mouse_key::left;
+            case awin::io::mouse_key::right:
+                return mouse_key::right;
+            case awin::io::mouse_key::middle:
+                return mouse_key::middle;
+            case awin::io::mouse_key::unknown:
             default:
-                return MouseKey::unknown;
+                return mouse_key::unknown;
         }
     }
 
@@ -33,9 +32,9 @@ namespace auik
         return icon;
     }
 
-    static bool get_window_icon_image(detail::WindowContext *window_ctx, umbf::Image2D &out)
+    static bool get_window_icon_image(detail::window_context *window_ctx, umbf::image2d &out)
     {
-        auto *backend = static_cast<detail::AwinBackend *>(window_ctx);
+        auto *backend = static_cast<detail::awin_backend *>(window_ctx);
         const HWND hwnd = awin::native_access::get_hwnd(backend->window);
         if (!hwnd) return false;
 
@@ -87,7 +86,7 @@ namespace auik
 
         out.width = static_cast<u32>(width);
         out.height = static_cast<u32>(height);
-        out.format = {umbf::ImageFormat::Type::uint, 1};
+        out.format = {umbf::image_type::uint, 1};
         out.channels = {"r", "g", "b", "a"};
         out.pixels = acul::alloc_n<acul::byte>(pixel_count * 4u);
         auto *dst = static_cast<u8 *>(out.pixels);
@@ -111,97 +110,96 @@ namespace auik
     }
 #endif
 
-    static inline HostWindowState resolve_host_window_state(const awin::Window &window)
+    static inline host_window_state resolve_host_window_state(const awin::window &window)
     {
-        if (window.fullscreen()) return HostWindowState::fullscreen;
-        if (window.minimized()) return HostWindowState::minimized;
-        if (window.maximized()) return HostWindowState::maximized;
-        return HostWindowState::normal;
+        if (window.fullscreen()) return host_window_state::fullscreen;
+        if (window.minimized()) return host_window_state::minimized;
+        if (window.maximized()) return host_window_state::maximized;
+        return host_window_state::normal;
     }
 
-    static void *get_window_handle(detail::WindowContext *window_ctx)
+    static void *get_window_handle(detail::window_context *window_ctx)
     {
-        auto *backend = static_cast<detail::AwinBackend *>(window_ctx);
+        auto *backend = static_cast<detail::awin_backend *>(window_ctx);
 #ifdef _WIN32
         return awin::native_access::get_hwnd(backend->window);
 #else
         const int backend_type = awin::native_access::get_backend_type();
         if (backend_type == AWIN_BACKEND_X11)
             return reinterpret_cast<void *>(awin::native_access::get_x11_window_handle(backend->window));
-        else if (backend_type == AWIN_BACKEND_WAYLAND)
-            return awin::native_access::get_wayland_surface(backend->window);
+        else if (backend_type == AWIN_BACKEND_WAYLAND) return awin::native_access::get_wayland_surface(backend->window);
         else return nullptr;
 #endif
     }
 
-    static void set_window_cursor(detail::CursorID::enum_type id, detail::WindowContext *window_ctx)
+    static void set_window_cursor(detail::cursor id, detail::window_context *window_ctx)
     {
-        auto *backend = static_cast<detail::AwinBackend *>(window_ctx);
+        auto *backend = static_cast<detail::awin_backend *>(window_ctx);
         auto &window = backend->window;
         window.set_cursor(backend->cursors + id);
     }
 
-    static amal::vec2 set_unbounded_mouse_drag(bool enabled, detail::WindowContext *window_ctx)
+    static amal::vec2 set_unbounded_mouse_drag(bool enabled, detail::window_context *window_ctx)
     {
-        auto &window = static_cast<detail::AwinBackend *>(window_ctx)->window;
+        auto &window = static_cast<detail::awin_backend *>(window_ctx)->window;
         if (enabled) window.hide_cursor();
         else window.show_cursor();
         const auto pos = window.cursor_position();
         return {static_cast<f32>(pos.x), static_cast<f32>(pos.y)};
     }
 
-    static acul::string get_clipboard_string(detail::WindowContext *window_ctx)
+    static acul::string get_clipboard_string(detail::window_context *window_ctx)
     {
-        auto *backend = static_cast<detail::AwinBackend *>(window_ctx);
+        auto *backend = static_cast<detail::awin_backend *>(window_ctx);
         return awin::get_clipboard_string(backend->window);
     }
 
-    static void set_clipboard_string(detail::WindowContext *window_ctx, const acul::string &text)
+    static void set_clipboard_string(detail::window_context *window_ctx, const acul::string &text)
     {
-        auto *backend = static_cast<detail::AwinBackend *>(window_ctx);
+        auto *backend = static_cast<detail::awin_backend *>(window_ctx);
         awin::set_clipboard_string(backend->window, text);
     }
 
-    static void destroy_window_backend(detail::WindowContext *window_ctx)
+    static void destroy_window_backend(detail::window_context *window_ctx)
     {
-        auto *backend = static_cast<detail::AwinBackend *>(window_ctx);
-        for (int i = 0; i < detail::CursorID::max; i++) backend->cursors[i].destroy();
+        auto *backend = static_cast<detail::awin_backend *>(window_ctx);
+        for (int i = 0; i < detail::cursor::max; i++) backend->cursors[i].destroy();
         backend->event_dispatcher.unbind_listeners(backend);
         acul::release(backend);
     }
 
-    static void window_new_frame(detail::WindowContext *window_ctx) { window_ctx->time = awin::get_time(); }
+    static void window_new_frame(detail::window_context *window_ctx) { window_ctx->time = awin::get_time(); }
 
-    static void bind_window_events(awin::Window &window, acul::events::dispatcher &ed, void *backend)
+    static void bind_window_events(awin::window &window, acul::events::dispatcher &ed, void *backend)
     {
         ed.bind_event(
             backend, awin::event_id::resize,
-            [&window](const awin::ResizeEvent &event) {
+            [&window](const awin::resize_event &event) {
                 if (event.window != &window) return;
                 auto &ctx = detail::get_context();
-                const HostWindowState next_state = resolve_host_window_state(window);
+                const host_window_state next_state = resolve_host_window_state(window);
                 if (ctx.window_ctx->host_state != next_state) ctx.window_ctx->host_state = next_state;
-                if (next_state == HostWindowState::minimized) return;
+                if (next_state == host_window_state::minimized) return;
                 if (event.position.x <= 0 || event.position.y <= 0) return;
                 ctx.io.display_size = {event.position.x, event.position.y};
                 detail::mark_layout_dirty();
             },
             4);
-        ed.bind_event(backend, awin::event_id::mouse_move, [&window](const awin::PosEvent &event) {
+        ed.bind_event(backend, awin::event_id::mouse_move, [&window](const awin::pos_event &event) {
             if (event.window != &window) return;
             auto &ctx = detail::get_context();
             if (ctx.raw_mouse_mode) return;
             ctx.io.mouse_pos = {event.position.x, event.position.y};
             auto *pending_filter = ctx.pending_filter;
-            if (pending_filter && !pending_filter->allow()) pending_filter->set(PendingMaskBits::mouse_move);
+            if (pending_filter && !pending_filter->allow()) pending_filter->set(pending_filter_flags::mouse_move);
             detail::on_mouse_move({0.0f, 0.0f});
         });
-        ed.bind_event(backend, awin::event_id::mouse_move_delta, [&window](const awin::PosEvent &event) {
+        ed.bind_event(backend, awin::event_id::mouse_move_delta, [&window](const awin::pos_event &event) {
             if (event.window != &window) return;
             auto &ctx = detail::get_context();
             if (ctx.raw_mouse_mode) detail::on_mouse_move({event.position.x, event.position.y});
         });
-        ed.bind_event(backend, awin::event_id::focus, [&window](const awin::FocusEvent &event) {
+        ed.bind_event(backend, awin::event_id::focus, [&window](const awin::focus_event &event) {
             if (event.window != &window) return;
             auto &ctx = detail::get_context();
             detail::update_window_time(ctx.window_ctx);
@@ -214,53 +212,53 @@ namespace auik
             resume_delayed_tasks(ctx.window_ctx->time);
             mark_host_refresh_request();
         });
-        ed.bind_event(backend, awin::event_id::char_input, [&window](const awin::CharInputEvent &e) {
+        ed.bind_event(backend, awin::event_id::char_input, [&window](const awin::char_input_event &e) {
             if (e.window != &window) return;
             detail::on_char_event(e.char_code);
         });
-        ed.bind_event(backend, awin::event_id::key_input, [&window](const awin::KeyInputEvent &e) {
+        ed.bind_event(backend, awin::event_id::key_input, [&window](const awin::key_input_event &e) {
             if (e.window != &window) return;
-            detail::on_key_event(static_cast<Key>(e.key), static_cast<KeyPressState>(e.action),
-                                 static_cast<KeyModeBits::enum_type>(static_cast<i8>(e.mods)));
+            detail::on_key_event(static_cast<key>(e.key), static_cast<key_press_state>(e.action),
+                                 static_cast<key_mode>(+e.mods));
         });
-        ed.bind_event(backend, awin::event_id::scroll, [&window](const awin::ScrollEvent &e) {
+        ed.bind_event(backend, awin::event_id::scroll, [&window](const awin::scroll_event &e) {
             if (e.window != &window) return;
             detail::on_scroll_event({e.h, e.v});
         });
-        ed.bind_event(backend, awin::event_id::minimize, [&window](const awin::StateEvent &event) {
+        ed.bind_event(backend, awin::event_id::minimize, [&window](const awin::state_event &event) {
             if (event.window != &window) return;
             auto &ctx = detail::get_context();
-            const HostWindowState next_state = resolve_host_window_state(window);
+            const host_window_state next_state = resolve_host_window_state(window);
             if (ctx.window_ctx->host_state == next_state) return;
             ctx.window_ctx->host_state = next_state;
         });
-        ed.bind_event(backend, awin::event_id::maximize, [&window](const awin::StateEvent &event) {
+        ed.bind_event(backend, awin::event_id::maximize, [&window](const awin::state_event &event) {
             if (event.window != &window) return;
             auto &ctx = detail::get_context();
-            const HostWindowState next_state = resolve_host_window_state(window);
-            const HostWindowState prev_state = ctx.window_ctx->host_state;
+            const host_window_state next_state = resolve_host_window_state(window);
+            const host_window_state prev_state = ctx.window_ctx->host_state;
             if (prev_state == next_state) return;
             ctx.window_ctx->host_state = next_state;
             mark_host_refresh_request();
             detail::mark_layout_dirty();
         });
-        ed.bind_event(backend, awin::event_id::mouse_click, [&window](const awin::MouseClickEvent &event) {
+        ed.bind_event(backend, awin::event_id::mouse_click, [&window](const awin::mouse_click_event &event) {
             if (event.window != &window) return;
-            detail::on_mouse_click_event(resolve_mouse_key(event.button), static_cast<KeyPressState>(event.action));
+            detail::on_mouse_click_event(resolve_mouse_key(event.button), static_cast<key_press_state>(event.action));
         });
     }
 
-    static void construct_window_backend(detail::WindowContext *window_ctx)
+    static void construct_window_backend(detail::window_context *window_ctx)
     {
-        auto *awin_ctx = static_cast<detail::AwinBackend *>(window_ctx);
+        auto *awin_ctx = static_cast<detail::awin_backend *>(window_ctx);
         auto *cursors = awin_ctx->cursors;
-        cursors[detail::CursorID::arrow] = awin::Cursor::create(awin::Cursor::Type::arrow);
-        cursors[detail::CursorID::ibeam] = awin::Cursor::create(awin::Cursor::Type::ibeam);
-        cursors[detail::CursorID::hand] = awin::Cursor::create(awin::Cursor::Type::hand);
-        cursors[detail::CursorID::resize_ew] = awin::Cursor::create(awin::Cursor::Type::resize_ew);
-        cursors[detail::CursorID::resize_ns] = awin::Cursor::create(awin::Cursor::Type::resize_ns);
-        cursors[detail::CursorID::resize_nwse] = awin::Cursor::create(awin::Cursor::Type::resize_nwse);
-        cursors[detail::CursorID::resize_nesw] = awin::Cursor::create(awin::Cursor::Type::resize_nesw);
+        cursors[detail::cursor::arrow] = awin::cursor::create(awin::cursor::type::arrow);
+        cursors[detail::cursor::ibeam] = awin::cursor::create(awin::cursor::type::ibeam);
+        cursors[detail::cursor::hand] = awin::cursor::create(awin::cursor::type::hand);
+        cursors[detail::cursor::resize_ew] = awin::cursor::create(awin::cursor::type::resize_ew);
+        cursors[detail::cursor::resize_ns] = awin::cursor::create(awin::cursor::type::resize_ns);
+        cursors[detail::cursor::resize_nwse] = awin::cursor::create(awin::cursor::type::resize_nwse);
+        cursors[detail::cursor::resize_nesw] = awin::cursor::create(awin::cursor::type::resize_nesw);
         auto &global_ctx = detail::get_context();
         bind_window_events(awin_ctx->window, awin_ctx->event_dispatcher, awin_ctx);
         window_ctx->host_state = resolve_host_window_state(awin_ctx->window);
@@ -270,11 +268,11 @@ namespace auik
         global_ctx.io.display_size.y = dimensions.y;
     }
 
-    AUIK_WBE_AWIN_EXPORT detail::WindowContext *create_awin_backend(awin::Window &window,
-                                                                    acul::events::dispatcher &event_dispatcher,
-                                                                    acul::ipoint32 initial_display_size)
+    AUIK_WBE_AWIN_EXPORT detail::window_context *create_awin_backend(awin::window &window,
+                                                                     acul::events::dispatcher &event_dispatcher,
+                                                                     acul::ipoint32 initial_display_size)
     {
-        detail::AwinBackend *ctx = acul::alloc<detail::AwinBackend>(window, event_dispatcher, initial_display_size);
+        detail::awin_backend *ctx = acul::alloc<detail::awin_backend>(window, event_dispatcher, initial_display_size);
         ctx->get_window_handle = &get_window_handle;
         ctx->set_cursor = &set_window_cursor;
         ctx->set_unbounded_mouse_drag = &set_unbounded_mouse_drag;
